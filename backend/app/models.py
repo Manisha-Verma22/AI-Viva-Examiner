@@ -151,3 +151,125 @@ class QuestionRecord(Base):
     max_score: Mapped[int] = mapped_column(Integer, default=10)
 
     result: Mapped[VivaResult] = relationship(back_populates="questions")
+
+
+class VivaSession(Base):
+    """One student's attempt at one viva."""
+
+    __tablename__ = "viva_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    institution_id: Mapped[int] = mapped_column(
+        ForeignKey("institutions.id"), index=True
+    )
+    viva_id: Mapped[int] = mapped_column(ForeignKey("vivas.id"), index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    status: Mapped[str] = mapped_column(
+        String(20), default="active"
+    )  # active|completed|abandoned
+    question_limit: Mapped[int] = mapped_column(Integer, default=5)
+    started_at: Mapped[dt.datetime] = mapped_column(
+        DateTime, server_default=func.now()
+    )
+    finished_at: Mapped[Optional[dt.datetime]] = mapped_column(
+        DateTime, nullable=True
+    )
+    result_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("viva_results.id"), nullable=True
+    )
+
+    viva: Mapped[Viva] = relationship()
+
+
+class SessionTurn(Base):
+    """One question asked in a session, and the student's answer to it."""
+
+    __tablename__ = "session_turns"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(
+        ForeignKey("viva_sessions.id"), index=True
+    )
+    position: Mapped[int] = mapped_column(Integer)
+    topic: Mapped[str] = mapped_column(String(120), default="")
+    question: Mapped[str] = mapped_column(String(1000))
+    answer: Mapped[Optional[str]] = mapped_column(String(4000), nullable=True)
+    score: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    max_score: Mapped[int] = mapped_column(Integer, default=10)
+    feedback: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
+    dims: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    asked_at: Mapped[dt.datetime] = mapped_column(
+        DateTime, server_default=func.now()
+    )
+    answered_at: Mapped[Optional[dt.datetime]] = mapped_column(
+        DateTime, nullable=True
+    )
+
+
+class ProctorEvent(Base):
+    __tablename__ = "proctor_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(
+        ForeignKey("viva_sessions.id"), index=True
+    )
+    event_type: Mapped[str] = mapped_column(String(40))
+    detail: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime, server_default=func.now()
+    )
+
+
+class SessionState(Base):
+    """What the agents remember about one viva session."""
+
+    __tablename__ = "session_states"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(
+        ForeignKey("viva_sessions.id"), unique=True, index=True
+    )
+    plan: Mapped[dict] = mapped_column(JSON, default=dict)  # Planner agent
+    model: Mapped[dict] = mapped_column(JSON, default=dict)  # Tracker agent
+    control: Mapped[dict] = mapped_column(JSON, default=dict)  # Controller memory
+    proctor: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    report: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+
+
+class AgentRun(Base):
+    """One line per agent step: who ran, how, and for how long."""
+
+    __tablename__ = "agent_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(
+        ForeignKey("viva_sessions.id"), index=True
+    )
+    turn_position: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    agent: Mapped[str] = mapped_column(String(40))
+    source: Mapped[str] = mapped_column(String(20), default="rules")
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    note: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime, server_default=func.now()
+    )
+
+
+class TurnAudio(Base):
+    """The recorded voice answer for one question."""
+
+    __tablename__ = "turn_audios"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(
+        ForeignKey("viva_sessions.id"), index=True
+    )
+    turn_id: Mapped[int] = mapped_column(
+        ForeignKey("session_turns.id"), unique=True, index=True
+    )
+    stored_name: Mapped[str] = mapped_column(String(255))
+    mime: Mapped[str] = mapped_column(String(80), default="audio/webm")
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime, server_default=func.now()
+    )

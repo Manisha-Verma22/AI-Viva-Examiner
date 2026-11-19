@@ -296,7 +296,27 @@ export type RecordDetail = {
     answer: string;
     score: number;
     max_score: number;
+    audio_id?: number | null;
   }[];
+  report?: {
+    summary: string;
+    strengths: string[];
+    improvements: string[];
+    recommendation: string;
+    source: string;
+  } | null;
+  integrity?: { risk: "low" | "medium" | "high"; flags: string[] } | null;
+  weak_topics?: string[];
+  strong_topics?: string[];
+  activity?: AgentActivity[];
+};
+
+export type AgentActivity = {
+  agent: string;
+  source: string;
+  milliseconds: number;
+  turn: number | null;
+  note: string;
 };
 
 export type MaterialRow = {
@@ -324,6 +344,43 @@ export type SubjectRow = {
   vivas: number;
 };
 export type BatchRow = { name: string; students: number; vivas: number };
+
+
+export type SessionQuestion = {
+  id: number;
+  number: number;
+  total: number;
+  text: string;
+  topic: string;
+};
+
+export type SessionStart = {
+  session_id: number;
+  subject: string;
+  teacher_name: string;
+  duration_minutes: number;
+  total_questions: number;
+  question: SessionQuestion;
+};
+
+export type AnswerResult = {
+  finished: boolean;
+  question: SessionQuestion | null;
+  transition: string;
+  heard: string;
+  transcriber: string;
+};
+
+export type VoiceStatus = {
+  speaking: { engines: string[]; voice: string };
+  listening: { engines: string[] };
+};
+
+export type FinishResult = {
+  result_id: number;
+  overall: number;
+  answered: number;
+};
 
 /* ----------------------------- Endpoints ----------------------------- */
 
@@ -374,6 +431,28 @@ export const api = {
 
   me: () => request<SessionUser>("/api/auth/me"),
 
+  voiceStatus: () =>
+    request<VoiceStatus>("/api/voice/status", { auth: false }),
+
+  /* ELYSIAN's voice: returns a playable URL for the spoken text */
+  speechUrl: async (text: string): Promise<string> => {
+    const token = getToken();
+    const response = await fetch(`${API_URL}/api/tts`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ text }),
+    });
+
+    if (!response.ok) {
+      throw new ApiError(response.status, "The server voice is not available.");
+    }
+
+    return URL.createObjectURL(await response.blob());
+  },
+
   teacher: {
     vivas: () => request<Viva[]>("/api/teacher/vivas"),
     createViva: (input: VivaInput) =>
@@ -401,6 +480,18 @@ export const api = {
         method: "POST",
         form,
       });
+    },
+    audioUrl: async (id: number): Promise<string> => {
+      const token = getToken();
+      const response = await fetch(`${API_URL}/api/teacher/audio/${id}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+
+      if (!response.ok) {
+        throw new ApiError(response.status, "Could not load the recording.");
+      }
+
+      return URL.createObjectURL(await response.blob());
     },
     deleteMaterial: (id: number) =>
       request<MessageResponse>(`/api/teacher/materials/${id}`, {
@@ -439,6 +530,68 @@ export const api = {
   student: {
     vivas: () => request<Viva[]>("/api/student/vivas"),
     results: () => request<ResultRow[]>("/api/student/results"),
+  },
+
+  session: {
+    start: (vivaId: number) =>
+      request<SessionStart>(`/api/student/vivas/${vivaId}/start`, {
+        method: "POST",
+      }),
+    answer: (
+      sessionId: number,
+      questionId: number,
+      answer: string,
+      extra: { speechSeconds?: number; mode?: "voice" | "text" } = {},
+    ) =>
+      request<AnswerResult>(`/api/sessions/${sessionId}/answer`, {
+        method: "POST",
+        json: {
+          question_id: questionId,
+          answer,
+          speech_seconds: extra.speechSeconds ?? null,
+          mode: extra.mode ?? "text",
+        },
+      }),
+    answerVoice: (
+      sessionId: number,
+      questionId: number,
+      audio: Blob | null,
+      transcript: string,
+      speechSeconds?: number,
+    ) => {
+      const form = new FormData();
+      form.append("question_id", String(questionId));
+      form.append("transcript", transcript);
+
+      if (speechSeconds !== undefined) {
+        form.append("speech_seconds", String(speechSeconds));
+      }
+
+      if (audio) form.append("file", audio, "answer.webm");
+
+      return request<AnswerResult>(
+        `/api/sessions/${sessionId}/answer-voice`,
+        { method: "POST", form },
+      );
+    },
+    uploadAudio: (sessionId: number, turnId: number, audio: Blob) => {
+      const form = new FormData();
+      form.append("file", audio, "answer.webm");
+
+      return request<MessageResponse>(
+        `/api/sessions/${sessionId}/turns/${turnId}/audio`,
+        { method: "POST", form },
+      );
+    },
+    finish: (sessionId: number) =>
+      request<FinishResult>(`/api/sessions/${sessionId}/finish`, {
+        method: "POST",
+      }),
+    event: (sessionId: number, type: string, detail = "") =>
+      request<MessageResponse>(`/api/sessions/${sessionId}/events`, {
+        method: "POST",
+        json: { type, detail },
+      }),
   },
 };
 

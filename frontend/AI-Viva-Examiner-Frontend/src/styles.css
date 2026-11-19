@@ -6365,3 +6365,456 @@ a:focus-visible {
   background: #fff5f5;
   border-color: #e9a3a3;
 }
+
+
+/* =========================================================
+   MULTI-AGENT RECORD DETAILS
+========================================================= */
+
+.report-summary {
+  margin: 0 0 14px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.report-recommendation {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-left: 4px solid var(--blue-500);
+  border-radius: 8px;
+  background: var(--blue-50);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.bullet-list {
+  margin: 6px 0 14px;
+  padding-left: 20px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.topic-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+
+/* =========================================================
+   SPOKEN VIVA
+========================================================= */
+
+.orb {
+  --level: 0;
+}
+
+.orb.speaking {
+  animation: orb-speaking 1.1s ease-in-out infinite;
+}
+
+.orb.listening {
+  animation: none;
+  transform: scale(calc(1 + var(--level) * 0.14));
+  transition: transform 0.08s linear;
+  filter: drop-shadow(0 0 calc(18px + var(--level) * 30px) rgba(96, 159, 213, 0.55));
+}
+
+.orb.thinking {
+  animation: orb-thinking 2.4s linear infinite;
+}
+
+@keyframes orb-speaking {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes orb-thinking {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.orb.thinking > div {
+  animation: orb-thinking 2.4s linear infinite reverse;
+}
+
+.voice-status {
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: var(--blue-100);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.voice-status.listening {
+  background: #e7f7ec;
+  color: #17692f;
+}
+
+.voice-status.speaking {
+  background: var(--blue-200);
+}
+
+.voice-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.voice-level {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+}
+
+.voice-level i {
+  width: 5px;
+  border-radius: 99px;
+  background: var(--blue-400);
+  transition: height 0.08s linear;
+}
+
+.voice-transcript {
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--blue-300);
+  border-radius: 10px;
+  background: var(--blue-50);
+  color: #3a4756;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.voice-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.voice-picker select {
+  max-width: 260px;
+  padding: 6px 10px;
+  border: 1px solid var(--blue-300);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.voice-start-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(213, 233, 248, 0.88);
+  backdrop-filter: blur(6px);
+}
+
+.voice-start-card {
+  width: min(520px, 100%);
+  padding: 32px;
+  border: 1px solid var(--blue-300);
+  border-radius: 22px;
+  background: var(--white);
+  box-shadow: var(--shadow-soft);
+  text-align: left;
+}
+
+.voice-start-card h2 {
+  margin: 0 0 10px;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+}
+
+.voice-start-card p {
+  margin: 0 0 14px;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.voice-start-card ul {
+  margin: 0 0 20px;
+  padding-left: 20px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.voice-warning {
+  padding: 10px 12px;
+  border: 1px solid #f3dfb5;
+  border-left: 4px solid #d9a21b;
+  border-radius: 8px;
+  background: #fff7e8;
+  color: var(--ink) !important;
+  font-size: 13px !important;
+}
+
+.answer-audio {
+  width: 100%;
+  margin-top: 10px;
+}
+
+
+/* =========================================================
+   SPOKEN VIVA - PROFESSIONAL EXAMINER LOOK
+========================================================= */
+
+.turn-badge {
+  padding: 5px 12px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.turn-badge.examiner {
+  background: var(--blue-200);
+  color: var(--ink);
+}
+
+.turn-badge.candidate {
+  background: #e7f7ec;
+  color: #17692f;
+  animation: turn-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes turn-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(30, 142, 62, 0.35);
+  }
+
+  50% {
+    box-shadow: 0 0 0 6px rgba(30, 142, 62, 0);
+  }
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.stepper small {
+  margin-left: 6px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.step-dot {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--blue-300);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.step-dot.done {
+  border-color: var(--blue-500);
+  background: var(--blue-500);
+  color: var(--white);
+}
+
+.step-dot.current {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(96, 159, 213, 0.3);
+  color: var(--ink);
+}
+
+.candidate-label {
+  display: block;
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.silence-note {
+  width: 100%;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+.silence-bar {
+  height: 4px;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--blue-100);
+}
+
+.silence-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: #d9a21b;
+  transition: width 0.25s linear;
+}
+
+.heard-box {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--blue-500);
+  border-radius: 8px;
+  background: var(--blue-50);
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.voice-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--blue-100);
+}
+
+.voice-kind {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.voice-footer .voice-picker {
+  margin-top: 0;
+}
+
+
+/* =========================================================
+   VIVA ROOM - COMPACT, PROFESSIONAL LAYOUT
+   (smaller question text, a camera that fits, one-screen layout)
+========================================================= */
+
+.interview {
+  padding: 16px 28px 20px;
+}
+
+.interview .tabs {
+  margin: 18px auto 0;
+}
+
+.interview .question-area {
+  min-height: 0;
+  flex: 0 0 auto;
+  gap: 44px;
+  margin: 14px auto 18px;
+}
+
+.interview .orb {
+  width: 150px;
+  height: 150px;
+}
+
+.interview .orb > div {
+  width: 118px;
+  height: 118px;
+}
+
+.interview .orb .logo {
+  font-size: 21px;
+}
+
+.interview .question {
+  width: min(660px, 62%);
+  min-height: 0;
+}
+
+.interview .question .question-text {
+  min-height: 0;
+  max-height: 170px;
+  margin: 10px 0 14px;
+  overflow-y: auto;
+  color: var(--ink);
+  font-size: clamp(16px, 1.3vw, 19px);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+.interview .question .question-text.long {
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.interview .answer-layout {
+  grid-template-columns: 300px 1fr;
+  align-items: start;
+  gap: 24px;
+}
+
+.interview .self-preview .preview {
+  aspect-ratio: 4 / 3;
+  max-height: 225px;
+  margin: 0;
+  border-radius: 14px;
+  background: #0f1b2d;
+}
+
+.interview .self-preview .preview video {
+  background: #0f1b2d;
+}
+
+.camera-note {
+  padding: 16px;
+  color: #dbe7f5;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.interview .answer-box {
+  padding: 16px 18px;
+}
+
+@media (max-width: 900px) {
+  .interview .answer-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .interview .question {
+    width: 100%;
+  }
+
+  .interview .self-preview .preview {
+    max-width: 320px;
+  }
+}

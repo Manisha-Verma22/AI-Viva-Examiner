@@ -4,13 +4,14 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..database import get_db
 from ..deps import require_role
-from ..models import Material, User, Viva, VivaResult
+from ..models import Material, TurnAudio, User, Viva, VivaResult, VivaSession
 from ..schemas import (
     MaterialOut,
     MessageOut,
@@ -217,7 +218,7 @@ def get_record(
     if result is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Record not found.")
 
-    return record_out(result)
+    return record_out(db, result)
 
 
 # ----------------------------- Study material -----------------------------
@@ -338,3 +339,38 @@ def delete_material(
     db.commit()
 
     return MessageOut(message="Study material removed.")
+
+
+# ----------------------------- Recorded answers -----------------------------
+
+
+@router.get("/audio/{audio_id}")
+def get_answer_audio(
+    audio_id: int,
+    teacher: User = Depends(teacher_only),
+    db: Session = Depends(get_db),
+):
+    audio = db.get(TurnAudio, audio_id)
+    session = db.get(VivaSession, audio.session_id) if audio else None
+
+    # Only the teacher who owns the viva can listen to its recordings
+    if (
+        audio is None
+        or session is None
+        or session.institution_id != teacher.institution_id
+        or session.viva.teacher_id != teacher.id
+    ):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Recording not found.")
+
+    path = (
+        settings.upload_dir
+        / "recordings"
+        / str(session.institution_id)
+        / str(session.id)
+        / audio.stored_name
+    )
+
+    if not path.exists():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Recording not found.")
+
+    return FileResponse(path, media_type=audio.mime)

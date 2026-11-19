@@ -39,6 +39,7 @@ import {
   getUser,
   messageOf,
   shortName,
+  type AgentActivity,
   type MaterialRow,
   type RecordDetail,
   type ResultRow,
@@ -107,6 +108,41 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/* Loads and plays one recorded answer when the teacher clicks it */
+function AnswerAudio({ id }: { id: number }) {
+  const [url, setUrl] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    setFailed(false);
+
+    try {
+      setUrl(await api.teacher.audioUrl(id));
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (url) {
+    return <audio className="answer-audio" controls autoPlay src={url} />;
+  }
+
+  return (
+    <button
+      type="button"
+      className="dashboard-secondary compact"
+      disabled={loading}
+      onClick={() => void load()}
+    >
+      {loading ? "Loading…" : failed ? "Try again" : "▶ Play recorded answer"}
+    </button>
+  );
+}
+
 /* ----------------------------- Table columns ----------------------------- */
 
 const studentColumns: Column<StudentRow>[] = [
@@ -164,6 +200,30 @@ const resultColumns: Column<ResultRow>[] = [
       return <Badge tone={status.tone}>{status.label}</Badge>;
     },
   },
+];
+
+const activityColumns: Column<AgentActivity>[] = [
+  {
+    key: "agent",
+    header: "Agent",
+    render: (row) => <strong>{row.agent}</strong>,
+  },
+  {
+    key: "turn",
+    header: "Question",
+    render: (row) => (row.turn === null ? "Setup / end" : `Q${row.turn}`),
+  },
+  {
+    key: "source",
+    header: "Method",
+    render: (row) => (
+      <Badge tone={row.source === "ai" ? "info" : "neutral"}>
+        {row.source === "ai" ? "AI" : "Rules"}
+      </Badge>
+    ),
+  },
+  { key: "ms", header: "Time", render: (row) => `${row.milliseconds} ms` },
+  { key: "note", header: "What it did", render: (row) => row.note },
 ];
 
 /* ----------------------------- Schedule form ----------------------------- */
@@ -1091,10 +1151,114 @@ export default function TeacherDashboard() {
 
               <span className="qa-label">Student answer</span>
               <p className="qa-answer">{item.answer}</p>
+
+              {item.audio_id ? <AnswerAudio id={item.audio_id} /> : null}
             </div>
           ))}
         </section>
       </div>
+
+      {(record.report || record.integrity) && (
+        <div className="dash-columns">
+          {record.report && (
+            <section className="dashboard-card">
+              <div className="card-title-row">
+                <h3>AI summary</h3>
+                <Badge tone={record.report.source === "ai" ? "info" : "neutral"}>
+                  {record.report.source === "ai" ? "AI written" : "Auto summary"}
+                </Badge>
+              </div>
+
+              <p className="report-summary">{record.report.summary}</p>
+
+              <span className="qa-label">Strengths</span>
+              <ul className="bullet-list">
+                {record.report.strengths.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+
+              <span className="qa-label">To improve</span>
+              <ul className="bullet-list">
+                {record.report.improvements.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+
+              <p className="report-recommendation">
+                {record.report.recommendation}
+              </p>
+            </section>
+          )}
+
+          {record.integrity && (
+            <section className="dashboard-card">
+              <div className="card-title-row">
+                <h3>Integrity check</h3>
+                <Badge
+                  tone={
+                    record.integrity.risk === "high"
+                      ? "danger"
+                      : record.integrity.risk === "medium"
+                        ? "warn"
+                        : "success"
+                  }
+                >
+                  {record.integrity.risk} risk
+                </Badge>
+              </div>
+
+              {record.integrity.flags.length === 0 ? (
+                <p className="report-summary">
+                  No tab switches, screen-share stops or unusual answer
+                  timing were detected.
+                </p>
+              ) : (
+                <ul className="bullet-list">
+                  {record.integrity.flags.map((flag) => (
+                    <li key={flag}>{flag}</li>
+                  ))}
+                </ul>
+              )}
+
+              {(record.strong_topics?.length || record.weak_topics?.length) ? (
+                <>
+                  <span className="qa-label">Topic picture</span>
+                  <div className="topic-tags">
+                    {record.strong_topics?.map((topic) => (
+                      <Badge key={`s-${topic}`} tone="success">
+                        {topic}
+                      </Badge>
+                    ))}
+                    {record.weak_topics?.map((topic) => (
+                      <Badge key={`w-${topic}`} tone="warn">
+                        {topic}
+                      </Badge>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+            </section>
+          )}
+        </div>
+      )}
+
+      {record.activity && record.activity.length > 0 && (
+        <>
+          <SectionHeading
+            title="Agent activity"
+            subtitle="Which agent ran at each step of this viva."
+          />
+
+          <div className="dashboard-card table-card">
+            <DataTable
+              columns={activityColumns}
+              rows={record.activity}
+              rowKey={(row) => `${row.turn ?? 0}-${row.agent}-${row.note}-${row.milliseconds}`}
+            />
+          </div>
+        </>
+      )}
     </>
   );
 

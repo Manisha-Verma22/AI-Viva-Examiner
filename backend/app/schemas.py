@@ -200,6 +200,28 @@ class QuestionOut(BaseModel):
     answer: str
     score: int
     max_score: int
+    audio_id: Optional[int] = None
+
+
+class ReportOut(BaseModel):
+    summary: str
+    strengths: list[str]
+    improvements: list[str]
+    recommendation: str
+    source: str = "rules"
+
+
+class IntegrityOut(BaseModel):
+    risk: str  # low | medium | high
+    flags: list[str]
+
+
+class AgentActivityOut(BaseModel):
+    agent: str
+    source: str  # ai | rules | material | syllabus
+    milliseconds: int
+    turn: Optional[int] = None
+    note: str = ""
 
 
 class RecordOut(BaseModel):
@@ -211,6 +233,11 @@ class RecordOut(BaseModel):
     overall: int
     metrics: list[MetricOut]
     questions: list[QuestionOut]
+    report: Optional[ReportOut] = None
+    integrity: Optional[IntegrityOut] = None
+    weak_topics: list[str] = []
+    strong_topics: list[str] = []
+    activity: list[AgentActivityOut] = []
 
 
 # ----------------------------- Materials -----------------------------
@@ -250,3 +277,53 @@ class BatchRow(BaseModel):
     name: str
     students: int
     vivas: int
+
+
+# ----------------------------- Live viva sessions -----------------------------
+
+
+class SessionQuestionOut(BaseModel):
+    id: int
+    number: int
+    total: int
+    text: str
+    topic: str
+
+
+class SessionStartOut(BaseModel):
+    session_id: int
+    subject: str
+    teacher_name: str = ""
+    duration_minutes: int
+    total_questions: int
+    question: SessionQuestionOut
+
+
+class AnswerIn(BaseModel):
+    question_id: int
+    answer: str = Field(min_length=1, max_length=4000)
+    # voice answers: how long the student actually spoke (seconds)
+    speech_seconds: Optional[float] = Field(default=None, ge=0, le=3600)
+    mode: Literal["voice", "text"] = "text"
+
+
+class AnswerOut(BaseModel):
+    finished: bool
+    question: Optional[SessionQuestionOut] = None
+    # a short spoken lead-in, e.g. "Let me ask that in a simpler way."
+    transition: str = ""
+    # what the examiner understood from a spoken answer
+    heard: str = ""
+    # which engine turned the speech into text (groq, local, browser, none)
+    transcriber: str = ""
+
+
+class FinishOut(BaseModel):
+    result_id: int
+    overall: int
+    answered: int
+
+
+class EventIn(BaseModel):
+    type: str = Field(min_length=1, max_length=40)
+    detail: str = Field(default="", max_length=300)

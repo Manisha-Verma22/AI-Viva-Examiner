@@ -173,7 +173,10 @@ export default function StudentDashboard() {
           <button
             type="button"
             className="dashboard-continue"
-            onClick={() => navigate("/start")}
+            onClick={() => {
+              sessionStorage.setItem("elysian.viva", String(viva.id));
+              navigate("/start");
+            }}
           >
             Start Viva
             <BookOpen size={18} />

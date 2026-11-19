@@ -1,7 +1,28 @@
+@"
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python
 .venv/
 venv/
 __pycache__/
 *.pyc
-.env
-*.db
-uploads/
+
+# Node
+node_modules/
+
+# Build files
+dist/
+build/
+.next/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# IDE
+.vscode/
+.idea/
+"@ | Set-Content -Encoding utf8 .gitignore

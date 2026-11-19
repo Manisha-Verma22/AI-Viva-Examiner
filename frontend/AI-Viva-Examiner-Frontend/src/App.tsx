@@ -42,6 +42,7 @@ import StudentRegister from "./StudentRegister";
 import TeacherRegister from "./TeacherRegister";
 import InstitutionRegister from "./InstitutionRegister";
 import RequireRole from "./RequireRole";
+import LiveInterview from "./LiveInterview";
 
 function Logo() {
   return (
@@ -272,6 +273,7 @@ function CameraCheck() {
   const [error, setError] = useState("");
 
   const videoRef = useRef<HTMLVideoElement>(null);
+  const keepCameraRef = useRef(false);
 
   useEffect(() => {
     let liveStream: MediaStream | null = null;
@@ -311,7 +313,8 @@ function CameraCheck() {
       });
 
     return () => {
-      if (liveStream) {
+      // Keep the camera running when moving on to the next screens
+      if (liveStream && !keepCameraRef.current) {
         liveStream
           .getTracks()
           .forEach((track) => track.stop());
@@ -387,6 +390,7 @@ function CameraCheck() {
         <Button
           disabled={!stream}
           onClick={() => {
+            keepCameraRef.current = true;
             set({ step: 3 });
             navigate("/mic");
           }}
@@ -1315,7 +1319,7 @@ export default function App() {
           path="/interview"
           element={
             <Guard min={4}>
-              <Interview />
+              <LiveInterview />
             </Guard>
           }
         />

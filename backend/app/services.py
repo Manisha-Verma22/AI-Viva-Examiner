@@ -5,11 +5,24 @@ import datetime as dt
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .models import User, Viva, VivaResult
+from .agents.contracts import StudentModel
+from .models import (
+    AgentRun,
+    SessionState,
+    SessionTurn,
+    TurnAudio,
+    User,
+    Viva,
+    VivaResult,
+    VivaSession,
+)
 from .schemas import (
+    AgentActivityOut,
+    IntegrityOut,
     MetricOut,
     QuestionOut,
     RecordOut,
+    ReportOut,
     ResultOut,
     StudentOut,
     UserOut,
@@ -125,8 +138,73 @@ def student_row(user: User, stats: dict[int, tuple[int, int]]) -> StudentOut:
     )
 
 
-def record_out(result: VivaResult) -> RecordOut:
+def record_out(db: Session, result: VivaResult) -> RecordOut:
     ordered = sorted(result.questions, key=lambda item: item.position)
+
+    report = None
+    integrity = None
+    weak: list[str] = []
+    strong: list[str] = []
+    activity: list[AgentActivityOut] = []
+
+    session = db.scalar(
+        select(VivaSession).where(VivaSession.result_id == result.id)
+    )
+
+    audio_ids: list[int | None] = []
+
+    if session is not None:
+        answered = db.scalars(
+            select(SessionTurn)
+            .where(
+                SessionTurn.session_id == session.id,
+                SessionTurn.answer.is_not(None),
+            )
+            .order_by(SessionTurn.position)
+        ).all()
+        audio_by_turn = {
+            audio.turn_id: audio.id
+            for audio in db.scalars(
+                select(TurnAudio).where(TurnAudio.session_id == session.id)
+            ).all()
+        }
+        audio_ids = [audio_by_turn.get(turn.id) for turn in answered]
+
+    if session is not None:
+        state = db.scalar(
+            select(SessionState).where(SessionState.session_id == session.id)
+        )
+
+        if state is not None:
+            if state.report:
+                report = ReportOut(**state.report)
+
+            if state.proctor:
+                integrity = IntegrityOut(
+                    risk=state.proctor.get("risk", "low"),
+                    flags=list(state.proctor.get("flags", [])),
+                )
+
+            model = StudentModel.from_dict(state.model or {})
+            weak = model.weak_topics()
+            strong = model.strong_topics()
+
+        runs = db.scalars(
+            select(AgentRun)
+            .where(AgentRun.session_id == session.id)
+            .order_by(AgentRun.id)
+        ).all()
+
+        activity = [
+            AgentActivityOut(
+                agent=run.agent,
+                source=run.source,
+                milliseconds=run.duration_ms,
+                turn=run.turn_position,
+                note=run.note,
+            )
+            for run in runs
+        ]
 
     return RecordOut(
         id=result.id,
@@ -145,7 +223,13 @@ def record_out(result: VivaResult) -> RecordOut:
                 answer=item.answer,
                 score=item.score,
                 max_score=item.max_score,
+                audio_id=audio_ids[index] if index < len(audio_ids) else None,
             )
-            for item in ordered
+            for index, item in enumerate(ordered)
         ],
+        report=report,
+        integrity=integrity,
+        weak_topics=weak,
+        strong_topics=strong,
+        activity=activity,
     )

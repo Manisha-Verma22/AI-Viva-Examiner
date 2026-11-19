@@ -17,13 +17,18 @@ student_only = require_role("student")
 
 @router.get("/vivas", response_model=list[VivaOut])
 def my_vivas(student: User = Depends(student_only), db: Session = Depends(get_db)):
-    """Upcoming vivas scheduled for this student's batch."""
+    """Upcoming vivas for this student's batch that they have not completed yet."""
     rows = db.scalars(
         select(Viva)
         .where(
             Viva.institution_id == student.institution_id,
             Viva.batch == student.batch,
             Viva.status == "scheduled",
+            Viva.id.not_in(
+                select(VivaResult.viva_id).where(
+                    VivaResult.student_id == student.id
+                )
+            ),
         )
         .order_by(Viva.viva_date, Viva.start_time)
     ).all()

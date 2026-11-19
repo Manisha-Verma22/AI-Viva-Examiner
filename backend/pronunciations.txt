@@ -1,0 +1,13 @@
+# ELYSIAN pronunciation list.
+# Add any word that you hear pronounced wrongly, then restart nothing: it is read
+# fresh each time. Format:
+#     written word = how to say it | optional IPA
+# Write the "how to say it" part the way you would spell the sound in plain English.
+# Use the voice lab (http://localhost:8000/api/voice/lab) to hear the result.
+#
+# Examples (these are already built in; change them here if they sound wrong):
+# viva = vye-vuh | ˈvaɪvə
+# elysian = Eh-lee-zhun | ɪˈliːʒən
+# dijkstra = Dike-struh | ˈdaɪkstrə
+#
+# Add your own below:

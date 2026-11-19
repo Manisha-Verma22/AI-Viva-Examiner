@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import DEFAULT_SECRET, settings
 from .database import Base, engine
-from .routers import admin, auth, public, student, teacher
+from .routers import admin, auth, public, sessions, student, teacher, voice
 
 
 @asynccontextmanager
@@ -44,3 +44,5 @@ app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(teacher.router)
 app.include_router(student.router)
+app.include_router(sessions.router)
+app.include_router(voice.router)
