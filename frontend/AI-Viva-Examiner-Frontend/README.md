@@ -1,15 +1,26 @@
-# Viva — AI Viva Examiner
+# AI Viva Examiner frontend
 
-Responsive React + TypeScript mock frontend. The app runs without a backend.
+This is the React + TypeScript dashboard for the ELYSIAN API.
 
-## Setup
+## Requirements
+
+- Node.js 18 or newer
+- npm
+- The FastAPI backend running at `http://localhost:8000`
+
+## Install and run
+
+From this directory:
+
 ```bash
-npm i
+npm ci
 npm run dev
 ```
-Open the Vite URL, usually http://localhost:5173. For a production build run `npm run build`.
 
-Chrome or Edge on desktop is recommended. Camera, microphone and screen sharing require browser permission; HTTPS is required in production (localhost is allowed). Speech recognition is browser-dependent and typing remains available.
+Open the local URL printed by Vite, usually <http://localhost:5173>. The app expects the backend at `http://localhost:8000` by default. To use a different API address, create `.env.local` with:
 
-## Backend integration
-Replace the mock implementations in `src/services.ts` while keeping the service interfaces and event contract in `docs/events.md`. `VITE_API_URL` and `VITE_WS_URL` are reserved for the API/WebSocket transport.
+```dotenv
+VITE_API_URL=http://localhost:8000
+```
+
+Microphone and speech features depend on browser support and permissions. AI responses and online voice providers may require internet access and provider credentials configured on the backend.

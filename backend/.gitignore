@@ -1,28 +1,22 @@
-@"
-# Environment secrets
+# Local secrets and configuration
 .env
 .env.*
 !.env.example
 
-# Python
+# Python environments and generated files
 .venv/
 venv/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
 
-# Node
-node_modules/
-
-# Build files
-dist/
-build/
-.next/
+# Local databases and uploads
+*.db
+*.sqlite
+*.sqlite3
+uploads/
 
 # Logs and temporary files
 *.log
 *.tmp
-
-# IDE
-.vscode/
-.idea/
-"@ | Set-Content -Encoding utf8 .gitignore
